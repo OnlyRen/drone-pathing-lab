@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Interactive analytical geometry simulator for comparing drone route lines and point-to-line distances."
+    />
+    <title>Drone Pathing Lab</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#simulator" aria-label="Drone Pathing Lab home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <path d="M10 13h12l3 7H7l3-7Zm6-8v8m-5-5h10M5 9h5m12 0h5M4 22h7m10 0h7" />
+            <circle cx="5" cy="9" r="2.5" />
+            <circle cx="27" cy="9" r="2.5" />
+            <circle cx="4" cy="22" r="2.5" />
+            <circle cx="28" cy="22" r="2.5" />
+          </svg>
+        </span>
+        <span>
+          <strong>Drone Pathing Lab</strong>
+          <small>Analytical Geometry Simulator</small>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="Page navigation">
+        <a class="active" href="#simulator">Simulator</a>
+        <a href="#method">Method</a>
+        <a href="#sources">Sources</a>
+      </nav>
+      <div class="top-actions">
+        <button class="button ghost" id="presentationButton" type="button">Presentation mode</button>
+        <button class="button primary" id="exportButton" type="button">Export results</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="simulator" class="simulator-shell" aria-label="Interactive drone pathing simulator">
+        <aside class="control-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-number">01</p>
+              <h1>Mission setup</h1>
+            </div>
+            <button class="icon-button" id="resetButton" type="button" title="Reset mission" aria-label="Reset mission">
+              <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6" /></svg>
+            </button>
+          </div>
+
+          <div class="control-block">
+            <div class="block-title">
+              <h2>Target points</h2>
+              <span id="targetCount">5 targets</span>
+            </div>
+            <p class="helper">Drag targets on the map or edit their coordinates.</p>
+            <div id="targetList" class="target-list"></div>
+            <div class="button-row">
+              <button class="button secondary" id="addTargetButton" type="button">Add target</button>
+              <button class="button ghost" id="randomizeButton" type="button">Randomize</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="block-title">
+              <h2>User route equation</h2>
+              <span>Ax + By + C = 0</span>
+            </div>
+            <div class="coefficient-grid">
+              <label>A<input id="lineA" type="number" step="0.1" /></label>
+              <label>B<input id="lineB" type="number" step="0.1" /></label>
+              <label>C<input id="lineC" type="number" step="0.1" /></label>
+            </div>
+            <p class="helper" id="lineError" role="status">Drag the cyan handles to rotate or move the user route.</p>
+          </div>
+
+          <div class="control-block">
+            <div class="block-title">
+              <h2>Route strategy</h2>
+              <span>Compare alternatives</span>
+            </div>
+            <div class="strategy-list" id="strategyList"></div>
+          </div>
+
+          <div class="control-block compact">
+            <label class="switch-row">
+              <span>Show perpendicular distances</span>
+              <input id="distanceToggle" type="checkbox" checked />
+            </label>
+            <label class="switch-row">
+              <span>Show target coordinates</span>
+              <input id="coordinateToggle" type="checkbox" checked />
+            </label>
+          </div>
+        </aside>
+
+        <section class="map-panel" aria-label="Cartesian route visualization">
+          <div class="map-toolbar">
+            <div>
+              <p id="activeStrategyLabel">User route</p>
+              <strong id="activeEquation">0.447x − 0.894y + 0 = 0</strong>
+            </div>
+            <div class="legend" aria-label="Map legend">
+              <span><i class="route-key"></i>Route line</span>
+              <span><i class="distance-key"></i>Point-line distance</span>
+              <span><i class="target-key"></i>Target</span>
+            </div>
+          </div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="routeCanvas" aria-label="Interactive coordinate map"></canvas>
+            <div class="canvas-help">Drag targets and cyan route handles. Double-click empty space to add a target.</div>
+          </div>
+          <div class="playback-bar">
+            <button class="play-button" id="playButton" type="button" aria-label="Play flight animation">
+              <svg class="play-icon" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z" /></svg>
+              <svg class="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" /></svg>
+            </button>
+            <div class="playback-info">
+              <div>
+                <strong id="playbackTitle">Mission ready</strong>
+                <span id="playbackStatus">Route corridor and delivery detours</span>
+              </div>
+              <input id="progressRange" type="range" min="0" max="1000" value="0" aria-label="Flight progress" />
+            </div>
+            <label class="speed-control">
+              Speed
+              <select id="speedSelect">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <aside class="analysis-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-number">02</p>
+              <h2>Route analysis</h2>
+            </div>
+            <span class="live-indicator">Live</span>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric-card">
+              <span>Total offset</span>
+              <strong id="totalDistance">0.00</strong>
+              <small>Σ point-line distances</small>
+            </article>
+            <article class="metric-card">
+              <span>Average offset</span>
+              <strong id="averageDistance">0.00</strong>
+              <small>Mean target distance</small>
+            </article>
+            <article class="metric-card">
+              <span>Maximum offset</span>
+              <strong id="maximumDistance">0.00</strong>
+              <small>Worst-served target</small>
+            </article>
+            <article class="metric-card accent">
+              <span>Mission length</span>
+              <strong id="missionDistance">0.00</strong>
+              <small>Corridor + return detours</small>
+            </article>
+          </div>
+
+          <section class="analysis-section">
+            <div class="block-title">
+              <h3>Target distance ranking</h3>
+              <span>Nearest first</span>
+            </div>
+            <div id="distanceRanking" class="distance-ranking"></div>
+          </section>
+
+          <section class="analysis-section formula-section">
+            <div class="block-title">
+              <h3>Selected calculation</h3>
+              <span id="selectedTargetLabel">Target A</span>
+            </div>
+            <div class="formula-main">
+              <span>d =</span>
+              <span class="fraction">
+                <span>|Ax₀ + By₀ + C|</span>
+                <span>√(A² + B²)</span>
+              </span>
+            </div>
+            <p id="formulaSubstitution" class="formula-substitution"></p>
+          </section>
+
+          <section class="analysis-section">
+            <div class="block-title">
+              <h3>Strategy comparison</h3>
+              <span>Lower is better</span>
+            </div>
+            <div id="comparisonList" class="comparison-list"></div>
+          </section>
+        </aside>
+      </section>
+
+      <section id="method" class="method-section">
+        <div class="method-intro">
+          <p class="section-number">03</p>
+          <h2>From formula to flight plan</h2>
+          <p>
+            This model treats the selected line as a main flight corridor. Each target is served by the
+            shortest possible perpendicular detour from that corridor, making point-to-line distance a
+            practical route-planning measurement.
+          </p>
+        </div>
+        <div class="method-steps">
+          <article>
+            <span>1</span>
+            <h3>Place targets</h3>
+            <p>Represent 4–8 delivery locations as points (x, y) on an analytical plane.</p>
+          </article>
+          <article>
+            <span>2</span>
+            <h3>Define a route line</h3>
+            <p>Use two route handles or coefficients A, B, and C to form Ax + By + C = 0.</p>
+          </article>
+          <article>
+            <span>3</span>
+            <h3>Measure offsets</h3>
+            <p>Project each target perpendicularly onto the route and calculate its exact distance.</p>
+          </article>
+          <article>
+            <span>4</span>
+            <h3>Compare alternatives</h3>
+            <p>Evaluate total distance, worst-case distance, and estimated mission length.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="sources" class="sources-section">
+        <div>
+          <p class="section-number">04</p>
+          <h2>Mathematical sources</h2>
+        </div>
+        <div class="source-links">
+          <a href="https://en.wikipedia.org/wiki/Distance_from_a_point_to_a_line" target="_blank" rel="noreferrer">
+            Distance from a point to a line
+          </a>
+          <a href="https://en.wikipedia.org/wiki/Euclidean_distance" target="_blank" rel="noreferrer">
+            Euclidean distance
+          </a>
+          <a href="https://www.derspresso.com.tr/matematik/dogrunun-analitigi/formul" target="_blank" rel="noreferrer">
+            Analytical geometry formulas
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
