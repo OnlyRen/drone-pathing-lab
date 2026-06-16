@@ -20,19 +20,6 @@ route corridor span + 2 × sum of perpendicular delivery detours
 
 - Animates the drone travelling along the corridor and visiting each target.
 - Exports the calculations, projections, metrics, and route alternatives as JSON.
-
-## Rubric coverage
-
-| Project requirement | Website feature |
-| --- | --- |
-| Choose 4–5 target points | Editable and draggable target list; supports 4–8 points |
-| Place points on an analytical plane | Interactive Cartesian coordinate map |
-| Create a drone route line | Draggable route handles and `Ax + By + C = 0` inputs |
-| Calculate each point-to-line distance | Live calculations, projections, ranking, and formula substitution |
-| Compare and discuss route alternatives | Four strategies with total, average, maximum, and mission distance |
-| Prepare a graph | Full interactive route visualization |
-| Use technology creatively | Browser simulator, animation, presentation mode, and JSON export |
-
 ## Run locally
 
 No dependencies or installation are required. Node.js only serves the static files.
